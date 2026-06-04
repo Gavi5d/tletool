@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TLETool — TLE Orbit Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 class="app-title">TLETool</h1>
+    <p class="app-subtitle">TLE Orbit Calculator — TEME / J2000 Coordinates · Keplerian Elements · Trend Charts</p>
+  </header>
+
+  <main class="main-grid">
+    <section class="card">
+      <h2 class="card-title">Single TLE Analysis</h2>
+      <label class="field-label" for="singleInput">Paste a single TLE (2 or 3 lines)</label>
+      <textarea id="singleInput" rows="4" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   24130.54847222  .00016717  00000+0  30475-3 0  9991&#10;2 25544  51.6430 206.8869 0005882  97.5915 262.5232 15.49444625453669"></textarea>
+      <div class="btn-row">
+        <button id="btnSingleAnalyze" class="btn-primary">Analyze</button>
+        <button id="btnSingleDemo" class="btn-secondary">Load Demo</button>
+      </div>
+      <p id="singleMsg" class="msg"></p>
+      <div id="singleResult" class="result-content">
+        <p class="placeholder">Paste a TLE and click Analyze to view results</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Multi TLE Analysis</h2>
+      <label class="field-label" for="multiInput">Paste multiple TLEs (separated by blank lines)</label>
+      <textarea id="multiInput" rows="8" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   24130.54847222  .00016717  00000+0  30475-3 0  9991&#10;2 25544  51.6430 206.8869 0005882  97.5915 262.5232 15.49444625453669&#10;&#10;ISS (ZARYA) 15 days ago&#10;1 25544U 98067A   24115.54847222  .00016717  00000+0  30475-3 0  9998&#10;2 25544  51.6430 201.5000 0005882  97.5915 262.5232 15.49444625453669&#10;&#10;ISS (ZARYA) 30 days ago&#10;1 25544U 98067A   24100.54847222  .00016717  00000+0  30475-3 0  9995&#10;2 25544  51.6430 196.0000 0005882  97.5915 262.5232 15.49444625453669"></textarea>
+      <div class="btn-row">
+        <button id="btnMultiAnalyze" class="btn-primary">Analyze All</button>
+        <button id="btnMultiDemo" class="btn-secondary">Load Demo</button>
+      </div>
+      <p id="multiMsg" class="msg"></p>
+
+      <div id="multiLatestResult" class="result-content" style="display:none">
+        <h3 class="section-title">Latest TLE</h3>
+        <div id="multiLatestBody"></div>
+      </div>
+
+      <div id="multiChartArea" class="chart-area" style="display:none">
+        <h3 class="section-title">Orbital Element Trends</h3>
+        <p class="chart-hint">Elements computed at each TLE epoch — no propagation</p>
+        <div class="chart-params">
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="a" checked> Semi-major axis</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="e" checked> Eccentricity</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="i" checked> Inclination</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="Om" checked> RAAN</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="w" checked> Arg. of Perigee</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="nu"> True Anomaly</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="perigeeAlt"> Perigee Altitude</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="apogeeAlt"> Apogee Altitude</label>
+          <label class="checkbox-label"><input type="checkbox" class="chart-param" value="lanLon"> LAN Longitude</label>
+        </div>
+        <div class="chart-container">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="vendor/satellite.min.js"></script>
+  <script src="vendor/chart.min.js"></script>
+  <script src="js/coords.js"></script>
+  <script src="js/kepler.js"></script>
+  <script src="js/chartlib.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
