@@ -16,27 +16,46 @@
   </header>
 
   <main class="main-grid">
-    <section class="card">
+    <div class="tab-container">
+      <nav class="tab-nav">
+        <button class="tab-btn active" data-tab="single">Single TLE</button>
+        <button class="tab-btn" data-tab="multi">Multi TLE</button>
+      </nav>
+      <div class="tab-panels">
+        <section class="card tab-panel active" id="tab-single">
       <h2 class="card-title">Single TLE Analysis</h2>
       <label class="field-label" for="singleInput">Paste a single TLE (2 or 3 lines)</label>
       <textarea id="singleInput" rows="4" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   24130.54847222  .00016717  00000+0  30475-3 0  9991&#10;2 25544  51.6430 206.8869 0005882  97.5915 262.5232 15.49444625453669"></textarea>
       <div class="btn-row">
         <button id="btnSingleAnalyze" class="btn-primary">Analyze</button>
         <button id="btnSingleDemo" class="btn-secondary">Load Demo</button>
+        <button id="btnSingleImport" class="btn-secondary">Import from File</button>
+        <input type="file" id="singleFileInput" accept=".txt" style="display:none">
+        <span id="singleFileName" class="file-name"></span>
+      </div>
+      <div id="singleTleSelect" class="tle-select-area" style="display:none">
+        <label class="field-label" for="singleTleSearch" id="singleTleSelectLabel">Search TLE</label>
+        <div class="combo-box">
+          <input type="text" id="singleTleSearch" class="combo-input" placeholder="Type name or NORAD number to filter…" autocomplete="off">
+          <div id="singleTleDropdown" class="combo-dropdown"></div>
+        </div>
       </div>
       <p id="singleMsg" class="msg"></p>
       <div id="singleResult" class="result-content">
         <p class="placeholder">Paste a TLE and click Analyze to view results</p>
       </div>
-    </section>
+        </section>
 
-    <section class="card">
+        <section class="card tab-panel" id="tab-multi">
       <h2 class="card-title">Multi TLE Analysis</h2>
       <label class="field-label" for="multiInput">Paste multiple TLEs (separated by blank lines)</label>
       <textarea id="multiInput" rows="8" placeholder="ISS (ZARYA)&#10;1 25544U 98067A   24130.54847222  .00016717  00000+0  30475-3 0  9991&#10;2 25544  51.6430 206.8869 0005882  97.5915 262.5232 15.49444625453669&#10;&#10;ISS (ZARYA) 15 days ago&#10;1 25544U 98067A   24115.54847222  .00016717  00000+0  30475-3 0  9998&#10;2 25544  51.6430 201.5000 0005882  97.5915 262.5232 15.49444625453669&#10;&#10;ISS (ZARYA) 30 days ago&#10;1 25544U 98067A   24100.54847222  .00016717  00000+0  30475-3 0  9995&#10;2 25544  51.6430 196.0000 0005882  97.5915 262.5232 15.49444625453669"></textarea>
       <div class="btn-row">
         <button id="btnMultiAnalyze" class="btn-primary">Analyze All</button>
         <button id="btnMultiDemo" class="btn-secondary">Load Demo</button>
+        <button id="btnMultiImport" class="btn-secondary">Import from File</button>
+        <input type="file" id="multiFileInput" accept=".txt" style="display:none">
+        <span id="multiFileName" class="file-name"></span>
       </div>
       <p id="multiMsg" class="msg"></p>
 
@@ -63,7 +82,9 @@
           <canvas id="trendChart"></canvas>
         </div>
       </div>
-    </section>
+        </section>
+      </div>
+    </div>
   </main>
 
   <script src="vendor/satellite.min.js"></script>

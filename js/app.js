@@ -17,6 +17,7 @@ ISS (ZARYA) -30d
 const R_EARTH = 6378.135;
 
 let multiSeries = [];
+let importedEntries = [];
 
 // ---- TLE Entry ----
 class TLEEntry {
@@ -46,7 +47,7 @@ class TLEEntry {
 // ---- Parse ----
 function parseSingleTLE(text) {
   const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const lines = normalized.split('\n').filter(l => l.length > 0);
+  const lines = normalized.split('\n').map(l => l.trim()).filter(l => l.length > 0);
   if (lines.length < 2) return null;
 
   let name, line1, line2;
@@ -66,7 +67,10 @@ function parseSingleTLE(text) {
 }
 
 function parseMultiTLEs(text) {
-  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const normalized = text
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/\n[^\S\n]*(?=\n)/g, '\n');
 
   // Method 1: blank-line separated blocks (with optional name lines)
   const blocks = normalized.split(/\n\n+/).map(b => b.trim()).filter(b => b.length > 0);
@@ -78,12 +82,20 @@ function parseMultiTLEs(text) {
   const byPairs = [];
   for (let i = 0; i < lines.length - 1; i++) {
     if (lines[i].startsWith('1 ') && lines[i + 1].startsWith('2 ')) {
-      byPairs.push({ name: 'UNKNOWN', line1: lines[i], line2: lines[i + 1] });
+      let name = 'UNKNOWN';
+      if (i > 0 && !lines[i - 1].startsWith('1 ') && !lines[i - 1].startsWith('2 ')) {
+        name = lines[i - 1];
+      }
+      byPairs.push({ name, line1: lines[i], line2: lines[i + 1] });
       i++;
     }
   }
 
   return byPairs.length >= byBlocks.length ? byPairs : byBlocks;
+}
+
+function extractCatNum(line1) {
+  return line1.substring(2, 7).trim();
 }
 
 // ---- Analysis ----
@@ -182,29 +194,42 @@ function analyzeEntry(name, line1, line2) {
     v_teme,
     j2000,
     kepler,
+    keplerTEME,
     extra,
     seriesPoint
   };
 }
 
-function buildResultHTML(result) {
-  let html = `<div class="result-block"><h3>Epoch</h3><p>${escHtml(result.epochStr)}</p></div>`;
-
-  html += `<div class="result-block"><h3>TEME</h3>
+function buildTEMEPanel(result) {
+  let html = `<div class="result-block"><h3>Position &amp; Velocity</h3>
     <table>
       <tr><td>X</td><td>${result.r_teme[0].toFixed(4)} km</td><td>Vx</td><td>${result.v_teme[0].toFixed(6)} km/s</td></tr>
       <tr><td>Y</td><td>${result.r_teme[1].toFixed(4)} km</td><td>Vy</td><td>${result.v_teme[1].toFixed(6)} km/s</td></tr>
       <tr><td>Z</td><td>${result.r_teme[2].toFixed(4)} km</td><td>Vz</td><td>${result.v_teme[2].toFixed(6)} km/s</td></tr>
     </table></div>`;
 
-  if (result.j2000) {
-    html += `<div class="result-block"><h3>J2000</h3>
+  if (result.keplerTEME) {
+    html += `<div class="result-block"><h3>Keplerian Elements (TEME)</h3>
       <table>
-        <tr><td>X</td><td>${result.j2000.r[0].toFixed(4)} km</td><td>Vx</td><td>${result.j2000.v[0].toFixed(6)} km/s</td></tr>
-        <tr><td>Y</td><td>${result.j2000.r[1].toFixed(4)} km</td><td>Vy</td><td>${result.j2000.v[1].toFixed(6)} km/s</td></tr>
-        <tr><td>Z</td><td>${result.j2000.r[2].toFixed(4)} km</td><td>Vz</td><td>${result.j2000.v[2].toFixed(6)} km/s</td></tr>
+        <tr><td>Semi-major axis a</td><td>${Number.isFinite(result.keplerTEME.a) ? result.keplerTEME.a.toFixed(4) + ' km' : '— (parabolic/hyperbolic)'}</td></tr>
+        <tr><td>Eccentricity e</td><td>${result.keplerTEME.e.toFixed(6)}</td></tr>
+        <tr><td>Inclination i</td><td>${result.keplerTEME.i.toFixed(4)}&deg;</td></tr>
+        <tr><td>RAAN &Omega;</td><td>${result.keplerTEME.Om.toFixed(4)}&deg;</td></tr>
+        <tr><td>Arg. of Perigee &omega;</td><td>${result.keplerTEME.w.toFixed(4)}&deg;</td></tr>
+        <tr><td>True Anomaly &nu;</td><td>${result.keplerTEME.nu.toFixed(4)}&deg;</td></tr>
       </table></div>`;
   }
+
+  return html;
+}
+
+function buildJ2000Panel(result) {
+  let html = `<div class="result-block"><h3>Position &amp; Velocity</h3>
+    <table>
+      <tr><td>X</td><td>${result.j2000.r[0].toFixed(4)} km</td><td>Vx</td><td>${result.j2000.v[0].toFixed(6)} km/s</td></tr>
+      <tr><td>Y</td><td>${result.j2000.r[1].toFixed(4)} km</td><td>Vy</td><td>${result.j2000.v[1].toFixed(6)} km/s</td></tr>
+      <tr><td>Z</td><td>${result.j2000.r[2].toFixed(4)} km</td><td>Vz</td><td>${result.j2000.v[2].toFixed(6)} km/s</td></tr>
+    </table></div>`;
 
   if (result.kepler) {
     html += `<div class="result-block"><h3>Keplerian Elements (J2000)</h3>
@@ -218,16 +243,43 @@ function buildResultHTML(result) {
       </table></div>`;
   }
 
-  if (result.extra) {
-    html += `<div class="result-block"><h3>Derived Parameters</h3>
-      <table>
-        <tr><td>Perigee Altitude</td><td>${result.extra.perigeeAlt} km</td></tr>
-        <tr><td>Apogee Altitude</td><td>${result.extra.apogeeAlt} km</td></tr>
-        <tr><td>Earth Radius (ref)</td><td>${result.extra.earthRadius} km</td></tr>
-        <tr><td>Orbital Period</td><td>${result.extra.periodMin} min</td></tr>
-        <tr><td>LAN Geog. Longitude</td><td>${Math.abs(result.extra.lanLon).toFixed(4)}&deg;${result.extra.lanLon >= 0 ? 'E' : 'W'}</td></tr>
-      </table></div>`;
+  return html;
+}
+
+function buildDerivedPanel(result) {
+  return `<div class="result-block"><h3>Derived Parameters</h3>
+    <table>
+      <tr><td>Perigee Altitude</td><td>${result.extra.perigeeAlt} km</td></tr>
+      <tr><td>Apogee Altitude</td><td>${result.extra.apogeeAlt} km</td></tr>
+      <tr><td>Earth Radius (ref)</td><td>${result.extra.earthRadius} km</td></tr>
+      <tr><td>Orbital Period</td><td>${result.extra.periodMin} min</td></tr>
+      <tr><td>LAN Geog. Longitude</td><td>${Math.abs(result.extra.lanLon).toFixed(4)}&deg;${result.extra.lanLon >= 0 ? 'E' : 'W'}</td></tr>
+    </table></div>`;
+}
+
+function buildResultHTML(result) {
+  let html = `<div class="epoch-line">Epoch: ${escHtml(result.epochStr)}</div>`;
+
+  html += `<div class="subtab-container">`;
+  html += `<nav class="subtab-nav">`;
+  html += `<button class="subtab-btn active" data-subtab="teme">TEME</button>`;
+  if (result.j2000) {
+    html += `<button class="subtab-btn" data-subtab="j2000">J2000</button>`;
   }
+  if (result.extra) {
+    html += `<button class="subtab-btn" data-subtab="derived">Derived Parameters</button>`;
+  }
+  html += `</nav>`;
+
+  html += `<div class="subtab-panels">`;
+  html += `<div class="subtab-panel active" data-subtab-panel="teme">${buildTEMEPanel(result)}</div>`;
+  if (result.j2000) {
+    html += `<div class="subtab-panel" data-subtab-panel="j2000">${buildJ2000Panel(result)}</div>`;
+  }
+  if (result.extra) {
+    html += `<div class="subtab-panel" data-subtab-panel="derived">${buildDerivedPanel(result)}</div>`;
+  }
+  html += `</div></div>`;
 
   return html;
 }
@@ -236,7 +288,7 @@ function buildResultHTML(result) {
 function fmtEpoch(jd) {
   if (!jd) return '—';
   const d = new Date((jd - 2440587.5) * 86400000);
-  return d.toISOString().slice(0, 19).replace('T', ' ');
+  return d.toISOString().slice(0, 23).replace('T', ' ') + ' UTC';
 }
 
 function escHtml(s) {
@@ -249,6 +301,178 @@ function showMsg(elId, ok, text) {
   const el = document.getElementById(elId);
   el.textContent = text;
   el.className = 'msg ' + (ok ? 'msg-ok' : 'msg-err');
+}
+
+// ---- File Import ----
+function filterEntries(query) {
+  if (!query) return importedEntries;
+  const q = query.toLowerCase().trim();
+  return importedEntries.filter(e =>
+    e.name.toLowerCase().includes(q) ||
+    e.catNum.includes(q)
+  );
+}
+
+let comboFiltered = [];
+let comboHighlight = -1;
+
+function renderComboItems(filtered) {
+  comboFiltered = filtered;
+  comboHighlight = -1;
+  const dropdown = document.getElementById('singleTleDropdown');
+  if (filtered.length === 0) {
+    dropdown.innerHTML = '<div class="combo-no-results">No matching TLEs</div>';
+  } else {
+    dropdown.innerHTML = filtered.map((e, i) => {
+      const idx = importedEntries.indexOf(e);
+      return `<div class="combo-item" data-idx="${idx}" data-ci="${i}">
+        <span class="combo-item-name">${escHtml(e.name)}</span>
+        <span class="combo-item-cat">#${escHtml(e.catNum)}</span>
+        <span class="combo-item-date">${escHtml(e.epochStr.slice(0, 10))}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function openComboDropdown() {
+  document.getElementById('singleTleDropdown').classList.add('open');
+}
+
+function closeComboDropdown() {
+  document.getElementById('singleTleDropdown').classList.remove('open');
+  comboHighlight = -1;
+}
+
+function selectComboItem(idx) {
+  const e = importedEntries[idx];
+  document.getElementById('singleTleSearch').value = e.name + ' #' + e.catNum;
+  closeComboDropdown();
+  renderImportedResult(idx);
+}
+
+function handleComboInput() {
+  const query = document.getElementById('singleTleSearch').value;
+  const filtered = filterEntries(query);
+  renderComboItems(filtered);
+  openComboDropdown();
+}
+
+function handleComboKeydown(e) {
+  const dropdown = document.getElementById('singleTleDropdown');
+  if (!dropdown.classList.contains('open')) return;
+
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    comboHighlight = Math.min(comboHighlight + 1, comboFiltered.length - 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    comboHighlight = Math.max(comboHighlight - 1, 0);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    if (comboHighlight >= 0 && comboHighlight < comboFiltered.length) {
+      const e = comboFiltered[comboHighlight];
+      selectComboItem(importedEntries.indexOf(e));
+    } else if (comboFiltered.length === 1) {
+      const e = comboFiltered[0];
+      selectComboItem(importedEntries.indexOf(e));
+    }
+    return;
+  } else if (e.key === 'Escape') {
+    closeComboDropdown();
+    return;
+  } else {
+    return;
+  }
+
+  const items = dropdown.querySelectorAll('.combo-item');
+  items.forEach(item => item.classList.remove('highlight'));
+  if (comboHighlight >= 0 && comboHighlight < items.length) {
+    items[comboHighlight].classList.add('highlight');
+    items[comboHighlight].scrollIntoView({ block: 'nearest' });
+  }
+}
+
+function handleComboItemMouseDown(e) {
+  const item = e.target.closest('.combo-item');
+  if (!item) return;
+  e.preventDefault();
+  const idx = parseInt(item.dataset.idx, 10);
+  selectComboItem(idx);
+}
+
+function renderImportedResult(idx) {
+  const e = importedEntries[idx];
+  document.getElementById('singleInput').value = e.name + '\n' + e.line1 + '\n' + e.line2;
+  const result = analyzeEntry(e.name, e.line1, e.line2);
+  if (result.error) {
+    showMsg('singleMsg', false, result.error);
+    document.getElementById('singleResult').innerHTML = '<p class="placeholder">Paste a TLE and click Analyze to view results</p>';
+    return;
+  }
+  showMsg('singleMsg', true, 'Analyzed: ' + result.name);
+  document.getElementById('singleResult').innerHTML = buildResultHTML(result);
+}
+
+function handleSingleImport() {
+  const fileInput = document.getElementById('singleFileInput');
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function () {
+    const content = reader.result;
+    document.getElementById('singleFileName').textContent = file.name;
+
+    const parsed = parseMultiTLEs(content);
+    if (parsed.length === 0) {
+      showMsg('singleMsg', false, 'No valid TLEs found in file');
+      document.getElementById('singleTleSelect').style.display = 'none';
+      importedEntries = [];
+      return;
+    }
+
+    importedEntries = [];
+    for (const p of parsed) {
+      const entry = new TLEEntry(p.name, p.line1, p.line2);
+      if (!entry.init()) continue;
+      const jd = entry.epochJD;
+      if (jd === null) continue;
+      importedEntries.push({
+        name: entry.name,
+        line1: entry.line1,
+        line2: entry.line2,
+        catNum: extractCatNum(entry.line1),
+        epochJD: jd,
+        epochStr: fmtEpoch(jd)
+      });
+    }
+
+    if (importedEntries.length === 0) {
+      showMsg('singleMsg', false, 'No valid TLEs found in file');
+      document.getElementById('singleTleSelect').style.display = 'none';
+      return;
+    }
+
+    if (importedEntries.length === 1) {
+      document.getElementById('singleTleSelect').style.display = 'none';
+      renderImportedResult(0);
+      return;
+    }
+
+    importedEntries.sort((a, b) => b.epochJD - a.epochJD);
+    const defaultIdx = 0;
+    renderComboItems(importedEntries);
+    const def = importedEntries[defaultIdx];
+    document.getElementById('singleTleSearch').value = def.name + ' #' + def.catNum;
+    document.getElementById('singleTleSelect').style.display = 'block';
+    renderImportedResult(defaultIdx);
+
+    const groups = new Set(importedEntries.map(e => e.catNum));
+    showMsg('singleMsg', true, 'Imported ' + importedEntries.length + ' TLEs from ' + groups.size + ' satellite' + (groups.size > 1 ? 's' : ''));
+  };
+  reader.readAsText(file);
+
+  fileInput.value = '';
 }
 
 // ---- Single TLE ----
@@ -276,6 +500,43 @@ function handleSingleAnalyze() {
 }
 
 // ---- Multi TLE ----
+function handleMultiImport() {
+  const fileInput = document.getElementById('multiFileInput');
+  const file = fileInput.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function () {
+    const content = reader.result;
+
+    const parsed = parseMultiTLEs(content);
+    if (parsed.length === 0) {
+      showMsg('multiMsg', false, 'No valid TLEs found in file');
+      fileInput.value = '';
+      return;
+    }
+    if (parsed.length < 2) {
+      showMsg('multiMsg', false, 'At least 2 TLEs needed for trend analysis');
+      fileInput.value = '';
+      return;
+    }
+
+    const catNums = new Set(parsed.map(p => extractCatNum(p.line1)));
+    if (catNums.size > 1) {
+      showMsg('multiMsg', false, 'File contains TLEs from ' + catNums.size + ' satellites. Only single-satellite files are supported.');
+      fileInput.value = '';
+      return;
+    }
+
+    document.getElementById('multiFileName').textContent = file.name;
+    document.getElementById('multiInput').value = content.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    handleMultiAnalyze();
+  };
+  reader.readAsText(file);
+
+  fileInput.value = '';
+}
+
 function handleMultiAnalyze() {
   const text = document.getElementById('multiInput').value.trim();
   if (!text) {
@@ -333,12 +594,60 @@ function loadMultiDemo() {
   showMsg('multiMsg', true, 'Demo TLEs loaded');
 }
 
+// ---- Tab switching ----
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelector(`.tab-btn[data-tab="${tabName}"]`).classList.add('active');
+  document.getElementById('tab-' + tabName).classList.add('active');
+}
+
 // ---- Init ----
 function init() {
   document.getElementById('btnSingleAnalyze').addEventListener('click', handleSingleAnalyze);
   document.getElementById('btnSingleDemo').addEventListener('click', loadSingleDemo);
   document.getElementById('btnMultiAnalyze').addEventListener('click', handleMultiAnalyze);
   document.getElementById('btnMultiDemo').addEventListener('click', loadMultiDemo);
+  document.getElementById('btnMultiImport').addEventListener('click', () => {
+    document.getElementById('multiFileInput').click();
+  });
+  document.getElementById('multiFileInput').addEventListener('change', handleMultiImport);
+
+  document.getElementById('btnSingleImport').addEventListener('click', () => {
+    document.getElementById('singleFileInput').click();
+  });
+  document.getElementById('singleFileInput').addEventListener('change', handleSingleImport);
+  document.getElementById('singleTleSearch').addEventListener('input', handleComboInput);
+  document.getElementById('singleTleSearch').addEventListener('focus', () => {
+    if (importedEntries.length > 1) {
+      const query = document.getElementById('singleTleSearch').value;
+      renderComboItems(filterEntries(query));
+      openComboDropdown();
+    }
+  });
+  document.getElementById('singleTleSearch').addEventListener('keydown', handleComboKeydown);
+  document.getElementById('singleTleDropdown').addEventListener('mousedown', handleComboItemMouseDown);
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.combo-box')) {
+      closeComboDropdown();
+    }
+  });
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.subtab-btn');
+    if (!btn) return;
+    const container = btn.closest('.subtab-container');
+    if (!container) return;
+    const subtab = btn.dataset.subtab;
+    container.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+    container.querySelectorAll('.subtab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    container.querySelector(`.subtab-panel[data-subtab-panel="${subtab}"]`).classList.add('active');
+  });
 
   document.querySelectorAll('#multiChartArea .chart-param').forEach(cb => {
     cb.addEventListener('change', renderChart);

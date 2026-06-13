@@ -345,6 +345,240 @@ button:focus-visible {
   background: var(--text-disabled);
 }
 
+/* ── Tab Navigation ──────────────────────────────────── */
+
+.tab-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.tab-nav {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 0;
+}
+
+.tab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 24px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  border-radius: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 150ms, border-color 150ms;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.tab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.tab-panel {
+  display: none;
+}
+
+.tab-panel.active {
+  display: block;
+}
+
+.tab-panel .card-title {
+  display: none;
+}
+
+.tab-panels {
+  margin-top: 24px;
+}
+
+/* ── Epoch Line ──────────────────────────────────────── */
+
+.epoch-line {
+  font-size: 14px;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+}
+
+/* ── Sub Tab Navigation ──────────────────────────────── */
+
+.subtab-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.subtab-nav {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.subtab-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 16px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  border-radius: 0;
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 150ms, border-color 150ms;
+}
+
+.subtab-btn:hover {
+  color: var(--text-primary);
+}
+
+.subtab-btn.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+
+.subtab-panel {
+  display: none;
+}
+
+.subtab-panel.active {
+  display: block;
+}
+
+/* ── File Import ─────────────────────────────────────── */
+
+.file-name {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 260px;
+  line-height: 40px;
+}
+
+.tle-select-area {
+  margin-top: 16px;
+}
+
+/* ── Combo Box ───────────────────────────────────────── */
+
+.combo-box {
+  position: relative;
+}
+
+.combo-input {
+  display: block;
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-input);
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  transition: border-color 150ms;
+}
+
+.combo-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.combo-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-input);
+  border-top: none;
+  border-radius: 0 0 var(--radius-input) var(--radius-input);
+  display: none;
+  z-index: 10;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.combo-dropdown.open {
+  display: block;
+}
+
+.combo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+
+.combo-item:last-child {
+  border-bottom: none;
+}
+
+.combo-item:hover,
+.combo-item.highlight {
+  background: var(--bg-tertiary);
+}
+
+.combo-item-name {
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.combo-item-cat {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.combo-item-date {
+  color: var(--text-disabled);
+  font-size: 12px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.combo-no-results {
+  padding: 12px;
+  font-size: 13px;
+  color: var(--text-disabled);
+  text-align: center;
+}
+
 /* ── Responsive ──────────────────────────────────────── */
 
 @media (max-width: 1024px) {
